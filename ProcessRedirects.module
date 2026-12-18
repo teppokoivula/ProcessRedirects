@@ -809,11 +809,13 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 			'useLanguages' => $languages !== null,
 		]);
 		if ($page->id) {
+			// page paths are matched case-insensitively by ProcessWire, so compare them the same way
+			$path_lc = mb_strtolower($path);
 			if ($languages === null) {
-				if (rtrim($page->path, '/') === $path) return [$page, null];
+				if (mb_strtolower(rtrim($page->path, '/')) === $path_lc) return [$page, null];
 			} else {
 				foreach ($languages as $language) {
-					if (rtrim($page->localPath($language), '/') === $path) return [$page, $language];
+					if (mb_strtolower(rtrim($page->localPath($language), '/')) === $path_lc) return [$page, $language];
 				}
 			}
 		}
