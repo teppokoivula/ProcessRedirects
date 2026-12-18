@@ -145,11 +145,15 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 			// prepare redirect target
 			$redirect['redirect_to'] = $this->makeRedirectToURL($redirect['redirect_to']);
 
+			// values are user-provided (e.g. via import) and the table doesn't encode entities, so do it here
+			$redirect_from_html = $this->sanitizer->entities($redirect['redirect_from']);
+			$redirect_to_html = $this->sanitizer->entities($redirect['redirect_to']);
+
 			// output in table rows with edit link and delete checkbox?
 			$table->row([
-				'<a href="edit/?id=' . (int) $redirect['id'] . '">' . $redirect['redirect_from'] . '</a>',
-				'<a href="edit/?id=' . (int) $redirect['id'] . '">' . $redirect['redirect_to'] . '</a>',
-				'<a target="_blank" class="pw-panel pw-panel-right" data-panel-width="75%" href="' . substr($this->config->urls->root, 0, -1) . $redirect['redirect_from'] . '">' . $this->_('Test') . ' <i class="fa fa-external-link" aria-hidden="true"></i></a>',
+				'<a href="edit/?id=' . (int) $redirect['id'] . '">' . $redirect_from_html . '</a>',
+				'<a href="edit/?id=' . (int) $redirect['id'] . '">' . $redirect_to_html . '</a>',
+				'<a target="_blank" class="pw-panel pw-panel-right" data-panel-width="75%" href="' . substr($this->config->urls->root, 0, -1) . $redirect_from_html . '">' . $this->_('Test') . ' <i class="fa fa-external-link" aria-hidden="true"></i></a>',
 				(int) $redirect['counter'],
 				'<input type="checkbox" name="delete[]" value="' . (int) $redirect['id'] . '">',
 			]);
