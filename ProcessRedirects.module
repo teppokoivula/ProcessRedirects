@@ -1012,7 +1012,7 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 			$this->_('You may use "`*`" as a wildcard for matching zero or more characters: `/products/*` would match `/products/`, `/products/t-shirt/`, etc.'),
 		];
 		if ($this->getLanguages() !== null) {
-			$lines[] = "\n" . $this->_('**Multi-language sites:** "Redirect From" may contain a language prefix, e.g. `/en/old/path/`. To redirect to a page in a specific language, select the page and then choose its language; the URL shown in the "or type URL here" field is the default-language URL and will be replaced with the URL of the selected language when saving. Alternatively, type the language-specific path (e.g. `/en/some/page/`) or use the import with such paths. Redirects to pages are stored by page ID and language, so they keep working if the page is renamed or moved.');
+			$lines[] = "\n" . $this->_('**Multi-language sites:** "Redirect From" may contain a language prefix, e.g. `/en/old/path/`. To redirect to a page in a specific language, select the page and then choose its language; the URL filled into the "or type URL here" field is replaced with the URL of the selected language when saving. Alternatively, type the language-specific path (e.g. `/en/some/page/`) or use the import with such paths. Redirects to pages are stored by page ID and language, so they keep working even if the page is later renamed or moved.');
 		}
 		$instructions->value = $this->sanitizer->entitiesMarkdown(implode("\n", $lines), ['fullMarkdown' => true]);
 		$instructions->icon = 'info-circle';
