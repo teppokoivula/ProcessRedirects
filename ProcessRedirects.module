@@ -484,6 +484,11 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 		$from = $this->input->post->redirect_from;
 		$to = $this->input->post->redirect_to;
 
+		// POST values could be arrays (e.g. redirect_to[]=x); treat anything but a string as empty so that the
+		// validation below rejects it
+		if (!is_string($from)) $from = '';
+		if (!is_string($to)) $to = '';
+
 		// use select_page value if redirect_to is empty or points to the selected page; for multi-language sites
 		// the URL of the selected language is used
 		$select_page_id = (int) $this->input->post->select_page;
