@@ -258,6 +258,16 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 			$to = $this->makeRedirectToURL($to);
 		}
 
+		// if saving failed validation, restore the values the user had entered (once; they are cleared when read)
+		$form_values = $this->session->getFor($this, 'form_values');
+		$this->session->removeFor($this, 'form_values');
+		if (!is_array($form_values) || ($form_values['id'] ?? null) !== (int) $id) {
+			$form_values = null;
+		} else {
+			$from = $form_values['redirect_from'];
+			$to = $form_values['redirect_to'];
+		}
+
 		/** @var InputfieldForm */
 		$form = $this->modules->get('InputfieldForm');
 		$form->method = 'post';
@@ -300,6 +310,15 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 			}
 		} else {
 			$page = $this->wire(new NullPage());
+		}
+		if ($form_values && $form_values['select_page']) {
+			// restore the page (and language) selected before a failed save
+			$restored_page = $this->pages->get($form_values['select_page']);
+			if ($restored_page->id && $restored_page->viewable()) {
+				$page = $restored_page;
+				$field->value = $page->id;
+				$language = $this->getLanguage($form_values['select_language']);
+			}
 		}
 		$form->add($field);
 
@@ -472,6 +491,10 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 			$select_page = $this->pages->get($select_page_id);
 			if ($select_page->id && !$select_page->isTrash() && $select_page->viewable()) {
 				$language = $this->getLanguage((int) $this->input->post->select_language);
+				if ($language && !$this->isPageActiveInLanguage($select_page, $language)) {
+					$this->error($this->_('The selected page is not active in the selected language. Redirect not added.'));
+					$this->redirectBackToForm($id);
+				}
 				$to = $language ? $select_page->localUrl($language) : $select_page->url;
 			}
 		}
@@ -479,12 +502,12 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 		// check for errors; if an error is found, redirect back with an error message
 		if ($from == '' || $to == '') {
 			$this->error($this->_('No redirect created, please check provided values.'));
-			$this->session->redirect('../', false);
+			$this->redirectBackToForm($id);
 		} else {
 			// check if given path matches existing page (in any language)
 			if ($this->findPageByPath($this->sanitizer->path($from))[0]->id) {
 				$this->error($this->_('The Redirect From URL already exists as a page path. Redirect not added.'));
-				$this->session->redirect('../', false);
+				$this->redirectBackToForm($id);
 			}
 		}
 
@@ -795,6 +818,42 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 		if ($languages === null || !$id) return null;
 		$language = $languages->get($id);
 		return $language && $language->id ? $language : null;
+	}
+
+	/**
+	 * Redirect back to the edit form after a failed save, keeping the values the user submitted
+	 *
+	 * The submitted values are stored in session and restored (once) by executeEdit().
+	 *
+	 * @param int $id Redirect ID, or 0 for a new redirect
+	 */
+	private function redirectBackToForm(int $id): void {
+		// POST values could be arrays (e.g. redirect_to[]=x), so only keep strings
+		$redirect_from = $this->input->post->redirect_from;
+		$redirect_to = $this->input->post->redirect_to;
+		$this->session->setFor($this, 'form_values', [
+			'id' => $id,
+			'redirect_from' => is_string($redirect_from) ? $redirect_from : '',
+			'redirect_to' => is_string($redirect_to) ? $redirect_to : '',
+			'select_page' => (int) $this->input->post->select_page,
+			'select_language' => (int) $this->input->post->select_language,
+		]);
+		$this->session->redirect('../edit/?id=' . $id, false);
+	}
+
+	/**
+	 * Is given page active in given language?
+	 *
+	 * The default language is always active; for other languages Page Names stores the active state as a status
+	 * value (status[language ID]) on the page.
+	 *
+	 * @param Page $page
+	 * @param Language $language
+	 * @return bool
+	 */
+	private function isPageActiveInLanguage(Page $page, Language $language): bool {
+		if ($language->isDefault()) return true;
+		return ((int) $page->get('status' . $language->id) & Page::statusOn) === Page::statusOn;
 	}
 
 	/**
