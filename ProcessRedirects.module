@@ -720,6 +720,12 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 
 		// if there is a match, update hit counter and perform a redirect
 		list($id, $redirect_to) = $result;
+		$redirect_to = $this->makeRedirectToURL($redirect_to, true);
+
+		// if the stored page ID couldn't be converted to a URL (target page has been deleted), don't redirect to a
+		// junk URL; instead let the request continue and result in a regular 404
+		if (strpos($redirect_to, '^') === 0) return;
+
 		$update_stmt = $this->database->prepare("
 			UPDATE " . self::TABLE_NAME . "
 			SET counter = counter + 1
@@ -727,7 +733,6 @@ class ProcessRedirects extends Process implements ConfigurableModule {
 		");
 		$update_stmt->bindParam('id', $id, \PDO::PARAM_INT);
 		$update_stmt->execute();
-		$redirect_to = $this->makeRedirectToURL($redirect_to, true);
 		if ($query !== null) {
 			$redirect_to .= (strpos($redirect_to, '?') === false ? '?' : '&') . $query;
 		}
